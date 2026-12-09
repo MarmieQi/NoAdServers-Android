@@ -29,6 +29,8 @@ AssetApiTargets resolveAssetApiTargets() {
     out.assetGetLength64 = resolveAndroidSymbol("AAsset_getLength64");
     out.assetRead        = resolveAndroidSymbol("AAsset_read");
     out.assetSeek64      = resolveAndroidSymbol("AAsset_seek64");
+    out.assetOpenFd      = resolveAndroidSymbol("AAsset_openFileDescriptor");
+    out.assetOpenFd64    = resolveAndroidSymbol("AAsset_openFileDescriptor64");
     out.assetClose       = resolveAndroidSymbol("AAsset_close");
     return out;
 }

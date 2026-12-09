@@ -31,6 +31,8 @@ using GetLengthFn  = off_t (*)(AAsset* asset);
 using GetLength64Fn = off64_t (*)(AAsset* asset);
 using ReadFn       = int (*)(AAsset* asset, void* buf, size_t count);
 using Seek64Fn     = off64_t (*)(AAsset* asset, off64_t offset, int whence);
+using OpenFdFn     = int (*)(AAsset* asset, off_t* outStart, off_t* outLength);
+using OpenFd64Fn   = int (*)(AAsset* asset, off64_t* outStart, off64_t* outLength);
 using CloseFn      = void (*)(AAsset* asset);
 
 struct SyntheticAsset {
@@ -48,6 +50,8 @@ GetLengthFn   gOriginGetLength{nullptr};
 GetLength64Fn gOriginGetLength64{nullptr};
 ReadFn        gOriginRead{nullptr};
 Seek64Fn      gOriginSeek64{nullptr};
+OpenFdFn      gOriginOpenFd{nullptr};
+OpenFd64Fn    gOriginOpenFd64{nullptr};
 CloseFn       gOriginClose{nullptr};
 
 std::mutex                                               gAssetMutex;
@@ -184,6 +188,26 @@ off64_t detourAssetSeek64(AAsset* asset, off64_t offset, int whence) {
     return gOriginSeek64(asset, offset, whence);
 }
 
+int detourAssetOpenFd(AAsset* asset, off_t* outStart, off_t* outLength) {
+    {
+        std::lock_guard lock(gAssetMutex);
+        if (gSyntheticAssets.contains(asset)) {
+            return -1;
+        }
+    }
+    return gOriginOpenFd(asset, outStart, outLength);
+}
+
+int detourAssetOpenFd64(AAsset* asset, off64_t* outStart, off64_t* outLength) {
+    {
+        std::lock_guard lock(gAssetMutex);
+        if (gSyntheticAssets.contains(asset)) {
+            return -1;
+        }
+    }
+    return gOriginOpenFd64(asset, outStart, outLength);
+}
+
 void detourAssetClose(AAsset* asset) {
     {
         std::lock_guard lock(gAssetMutex);
@@ -223,6 +247,8 @@ bool installAssetHook(config::ServerUiPolicy const& policy) {
         !hookOne(gTargets.assetGetLength64, &detourAssetGetLength64, gOriginGetLength64) ||
         !hookOne(gTargets.assetRead, &detourAssetRead, gOriginRead) ||
         !hookOne(gTargets.assetSeek64, &detourAssetSeek64, gOriginSeek64) ||
+        (gTargets.assetOpenFd && !hookOne(gTargets.assetOpenFd, &detourAssetOpenFd, gOriginOpenFd)) ||
+        !hookOne(gTargets.assetOpenFd64, &detourAssetOpenFd64, gOriginOpenFd64) ||
         !hookOne(gTargets.assetClose, &detourAssetClose, gOriginClose)) {
         logError("Failed to hook one or more AAsset functions");
         uninstallAssetHook();
@@ -237,6 +263,8 @@ bool installAssetHook(config::ServerUiPolicy const& policy) {
 void uninstallAssetHook() {
     if (!gHookApi.valid()) return;
     if (gTargets.assetClose && gOriginClose) gHookApi.unhook(gTargets.assetClose, reinterpret_cast<void*>(&detourAssetClose));
+    if (gTargets.assetOpenFd64 && gOriginOpenFd64) gHookApi.unhook(gTargets.assetOpenFd64, reinterpret_cast<void*>(&detourAssetOpenFd64));
+    if (gTargets.assetOpenFd && gOriginOpenFd) gHookApi.unhook(gTargets.assetOpenFd, reinterpret_cast<void*>(&detourAssetOpenFd));
     if (gTargets.assetSeek64 && gOriginSeek64) gHookApi.unhook(gTargets.assetSeek64, reinterpret_cast<void*>(&detourAssetSeek64));
     if (gTargets.assetRead && gOriginRead) gHookApi.unhook(gTargets.assetRead, reinterpret_cast<void*>(&detourAssetRead));
     if (gTargets.assetGetLength64 && gOriginGetLength64) gHookApi.unhook(gTargets.assetGetLength64, reinterpret_cast<void*>(&detourAssetGetLength64));

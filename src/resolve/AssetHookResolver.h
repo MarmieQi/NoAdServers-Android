@@ -8,10 +8,13 @@ struct AssetApiTargets {
     void* assetGetLength64{nullptr};
     void* assetRead{nullptr};
     void* assetSeek64{nullptr};
+    void* assetOpenFd{nullptr};
+    void* assetOpenFd64{nullptr};
     void* assetClose{nullptr};
 
     [[nodiscard]] bool valid() const {
-        return assetManagerOpen && assetGetLength && assetGetLength64 && assetRead && assetSeek64 && assetClose;
+        return assetManagerOpen && assetGetLength && assetGetLength64 && assetRead && assetSeek64 &&
+               assetOpenFd64 && assetClose;
     }
 };
 

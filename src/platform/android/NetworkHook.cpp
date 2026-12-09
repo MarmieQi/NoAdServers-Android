@@ -13,7 +13,7 @@ namespace {
 
 constexpr int kPlHookPriorityNormal = 200;
 
-using FacetCtorFn       = void (*)(void* self, void* a2, void* a3);
+using FacetCtorFn       = void* (*)(void* self, void* a2, void* a3);
 using IsNetAllowedFn    = bool (*)(void* self, int netType);
 
 resolve::PreloaderHookApi     gHookApi{};
@@ -35,31 +35,29 @@ bool detourIsNetworkTypeAllowed(void* self, int netType) {
     return gOriginIsNetAllowed ? gOriginIsNetAllowed(self, netType) : false;
 }
 
-void detourNetworkFacetCtor(void* self, void* a2, void* a3) {
-    if (gOriginFacetCtor) {
-        gOriginFacetCtor(self, a2, a3);
-    }
+void* detourNetworkFacetCtor(void* self, void* a2, void* a3) {
+    void* ret = gOriginFacetCtor ? gOriginFacetCtor(self, a2, a3) : self;
 
     if (gMonitorHooked.load(std::memory_order_acquire) || !self) {
-        return;
+        return ret;
     }
 
     std::lock_guard lock(gNetworkHookMutex);
     if (gMonitorHooked.load(std::memory_order_relaxed)) {
-        return;
+        return ret;
     }
 
     auto* monitor = *reinterpret_cast<void**>(reinterpret_cast<std::uintptr_t>(self) + gTarget.monitorOffset);
     if (!monitor) {
-        return;
+        return ret;
     }
     auto** vtable = *reinterpret_cast<void***>(monitor);
     if (!vtable) {
-        return;
+        return ret;
     }
     void* fnAddr = vtable[gTarget.vtableSlotOffset / sizeof(void*)];
     if (!fnAddr) {
-        return;
+        return ret;
     }
 
     void* origVoid = nullptr;
@@ -71,6 +69,7 @@ void detourNetworkFacetCtor(void* self, void* a2, void* a3) {
     } else {
         logError("Failed to hook NetworkMonitor slot=0x%zx", gTarget.vtableSlotOffset);
     }
+    return ret;
 }
 
 } // namespace
