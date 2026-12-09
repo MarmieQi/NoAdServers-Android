@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NoAdServers Android Config",
+  "description": "Client-only Android OreUI server tab cleanup mod options.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "title": "Version",
+      "type": "integer",
+      "readOnly": true,
+      "default": 1
+    },
+    "enabled": {
+      "title": "Enabled",
+      "description": "Turns NoAdServers on or off.",
+      "type": "boolean",
+      "default": true
+    },
+    "hideFeaturedServers": {
+      "title": "Hide Featured Servers",
+      "description": "Hides featured servers and bypasses the cloud-controlled V2 server tab.",
+      "type": "boolean",
+      "default": true
+    },
+    "hideCreatorServers": {
+      "title": "Hide Creator Servers",
+      "description": "Hides creator experience servers.",
+      "type": "boolean",
+      "default": true
+    },
+    "hideConnectionWarning": {
+      "title": "Hide High-Ping Warning",
+      "description": "Suppresses the high-ping connection warning banner.",
+      "type": "boolean",
+      "default": true
+    },
+    "bypassMobileDataWarning": {
+      "title": "Bypass Mobile Data Warning",
+      "description": "Allows joining servers on cellular data without the online-play-warning detour.",
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "version",
+    "enabled",
+    "hideFeaturedServers",
+    "hideCreatorServers",
+    "hideConnectionWarning",
+    "bypassMobileDataWarning"
+  ],
+  "additionalProperties": false
+}

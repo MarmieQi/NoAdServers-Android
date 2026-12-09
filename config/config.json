@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "enabled": true,
+  "hideFeaturedServers": true,
+  "hideCreatorServers": true,
+  "hideConnectionWarning": true,
+  "bypassMobileDataWarning": true
+}
